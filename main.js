@@ -1,8 +1,7 @@
-/* main.js - Vanta.js NET, Lenis Smooth Scroll, GSAP + ScrollTrigger */
+/* main.js - Three.js background, Lenis Smooth Scroll, GSAP + ScrollTrigger */
 
 document.addEventListener('DOMContentLoaded', () => {
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const isMobile = window.innerWidth <= 768 || /Android|iPhone|iPad|iPod|Opera Mini|IEMobile|WPDesktop/i.test(navigator.userAgent);
 
   // ==========================================
   // 1. LENIS SMOOTH SCROLL & GSAP SETUP
@@ -38,6 +37,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Connect Lenis to ScrollTrigger
     if (typeof ScrollTrigger !== 'undefined') {
       lenis.on('scroll', ScrollTrigger.update);
+      lenis.on('scroll', (e) => window.__bg3dSetScroll && window.__bg3dSetScroll(e.progress));
     }
 
     // Smooth scroll for anchor links
@@ -71,51 +71,6 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // ==========================================
-  // 2. VANTA.JS NET BACKGROUND
-  // ==========================================
-  let vantaEffect = null;
-  const vantaContainer = document.getElementById('vanta-bg');
-
-  if (vantaContainer && typeof VANTA !== 'undefined' && VANTA.NET && !prefersReducedMotion) {
-    try {
-      // Color matching site theme:
-      // --bg: #050a07 (0x050a07)
-      // --g: #39ff88 (0x39ff88)
-      // --glow: #8dffba
-      vantaEffect = VANTA.NET({
-        el: vantaContainer,
-        mouseControls: true,
-        touchControls: true,
-        gyroControls: false,
-        minHeight: 200.0,
-        minWidth: 200.0,
-        scale: 1.0,
-        scaleMobile: 1.0,
-        color: 0x22aa5b,
-        backgroundColor: 0x050a07,
-        points: isMobile ? 6.0 : 8.0,
-        maxDistance: isMobile ? 15.0 : 18.0,
-        spacing: isMobile ? 18.0 : 16.0,
-        showDots: true,
-      });
-
-      // Cap pixel ratio on low-power/mobile devices to keep performance smooth (no jank)
-      if (vantaEffect.renderer) {
-        const maxPr = isMobile ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
-        vantaEffect.renderer.setPixelRatio(maxPr);
-      }
-    } catch (err) {
-      console.warn('Vanta initialization skipped or failed:', err);
-    }
-  }
-
-  window.addEventListener('beforeunload', () => {
-    if (vantaEffect && typeof vantaEffect.destroy === 'function') {
-      vantaEffect.destroy();
-    }
-  });
-
-  // ==========================================
   // 3. GSAP + SCROLLTRIGGER ANIMATIONS
   // ==========================================
   if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined' && !prefersReducedMotion) {
@@ -123,6 +78,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const heroTl = gsap.timeline({ defaults: { ease: 'power3.out', duration: 1 } });
 
     heroTl
+      .from('.hero-bg', { opacity: 0, duration: 1.2 }, 0)
       .from('.hero .prompt', {
         opacity: 0,
         y: 20,
@@ -231,6 +187,22 @@ document.addEventListener('DOMContentLoaded', () => {
         ease: 'power2.out',
         scrollTrigger: {
           trigger: '#skillGrid',
+          start: 'top 85%',
+          toggleActions: 'play none none reverse',
+        },
+      });
+    }
+
+    const skillMarquee = document.querySelectorAll('#skills .marquee-head, #skills .tech-marquee');
+    if (skillMarquee.length > 0) {
+      gsap.from(skillMarquee, {
+        opacity: 0,
+        y: 30,
+        duration: 0.8,
+        stagger: 0.1,
+        ease: 'power2.out',
+        scrollTrigger: {
+          trigger: '#skills',
           start: 'top 85%',
           toggleActions: 'play none none reverse',
         },

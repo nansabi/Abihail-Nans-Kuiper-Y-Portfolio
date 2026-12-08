@@ -1,0 +1,131 @@
+(function(){
+if(typeof THREE==='undefined')return;
+if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+const canvas=document.getElementById('bg3d');if(!canvas)return;
+const isMobile=matchMedia('(max-width:768px),(pointer:coarse)').matches;
+
+let renderer;
+try{renderer=new THREE.WebGLRenderer({canvas,antialias:!isMobile});}
+catch(e){canvas.remove();return;}
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1));
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x0a0204);
+scene.fog=new THREE.FogExp2(0x0a0204,0.014);
+const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,0.1,400);
+camera.position.set(0,0,24);
+
+scene.add(new THREE.AmbientLight(0xffffff,0.35));
+const keyLight=new THREE.PointLight(0x39C95A,2.2,120);keyLight.position.set(6,8,10);scene.add(keyLight);
+const rimLight=new THREE.PointLight(0xA31C1B,1.6,120);rimLight.position.set(-8,-4,-4);scene.add(rimLight);
+const crimsonLight=new THREE.PointLight(0x8b0a1a,2.4,140);crimsonLight.position.set(0,-6,-40);scene.add(crimsonLight);
+
+function mat(o){const m=new THREE.MeshStandardMaterial(o);if(o.tint)m.color.set(0xA31C1B);return m;}
+
+// Neural network
+const heroObj=new THREE.Group();scene.add(heroObj);
+const nodeCount=42,nodePos=[];
+for(let i=0;i<nodeCount;i++){
+  const a=Math.random()*Math.PI*2,b=Math.acos(Math.random()*2-1),r=2.2+Math.random()*3.4;
+  nodePos.push(new THREE.Vector3(r*Math.sin(b)*Math.cos(a),r*Math.sin(b)*Math.sin(a),r*Math.cos(b)));
+}
+const neuronGeo=new THREE.SphereGeometry(.24,16,16);const neurons=[];
+nodePos.forEach(p=>{const n=new THREE.Mesh(neuronGeo,mat({color:0x0d0d0d,emissive:0x39C95A,metalness:.6,roughness:.35}));
+  n.position.copy(p);n.userData.ph=Math.random()*6;heroObj.add(n);neurons.push(n);});
+const linkPts=[];
+for(let i=0;i<nodeCount;i++)for(let j=i+1;j<nodeCount;j++)
+  if(nodePos[i].distanceTo(nodePos[j])<3.1)linkPts.push(nodePos[i].x,nodePos[i].y,nodePos[i].z,nodePos[j].x,nodePos[j].y,nodePos[j].z);
+const linkGeo=new THREE.BufferGeometry();
+linkGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(linkPts),3));
+heroObj.add(new THREE.LineSegments(linkGeo,new THREE.LineBasicMaterial({color:0xA31C1B,transparent:true,opacity:.4})));
+const pulses=[];
+function pick(){const i=Math.floor(Math.random()*nodeCount);let j=Math.floor(Math.random()*nodeCount);while(j===i)j=Math.floor(Math.random()*nodeCount);return[nodePos[i],nodePos[j]];}
+for(let k=0;k<26;k++){
+  const p=new THREE.Mesh(new THREE.SphereGeometry(.09,10,10),mat({color:0xA31C1B,emissive:0x39C95A,tint:1}));
+  const [a,b]=pick();p.userData={a,b,t:Math.random(),sp:.25+Math.random()*.45};heroObj.add(p);pulses.push(p);
+}
+const heroSection=document.getElementById('hero');
+if(heroSection&&typeof IntersectionObserver!=='undefined'){
+  new IntersectionObserver(entries=>{
+    for(let i=0;i<entries.length;i++){
+      if(entries[i].target===heroSection)heroObj.visible=entries[i].isIntersecting&&entries[i].intersectionRatio>.35;
+    }
+  },{threshold:[0,.35]}).observe(heroSection);
+}
+
+// Skills word cloud
+function makeTextSprite(txt,color){
+  const c=document.createElement('canvas');const x=c.getContext('2d');
+  x.font='700 46px Segoe UI, Arial';c.width=x.measureText(txt).width+40;c.height=74;
+  const g=c.getContext('2d');g.font='700 46px Segoe UI, Arial';
+  g.shadowColor=color;g.shadowBlur=18;g.fillStyle='#fff';g.textBaseline='middle';g.fillText(txt,20,40);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,opacity:.9}));
+  sp.scale.set(c.width/38,c.height/38,1);return sp;
+}
+const skillWords=['Python','PyTorch','TensorFlow','XGBoost','Docker','Kubernetes','MLflow','FastAPI','LangChain','RAG','OpenCV','SQL','AWS','Transformers'];
+const skillsGroup=new THREE.Group();scene.add(skillsGroup);
+skillWords.forEach((w,i)=>{const a=i/skillWords.length*Math.PI*2;const sp=makeTextSprite(w,'#39C95A');
+  sp.position.set(Math.cos(a)*13,Math.sin(a*1.7)*6,-60+Math.sin(a)*8);
+  sp.userData={sp:.4+Math.random()*.5,off:Math.random()*6};skillsGroup.add(sp);});
+
+// Project shards
+const projGroup=new THREE.Group();scene.add(projGroup);
+const geos=[new THREE.IcosahedronGeometry(1.6,0),new THREE.OctahedronGeometry(1.8,0),new THREE.DodecahedronGeometry(1.6,0),new THREE.TorusGeometry(1.3,.45,12,28)];
+for(let i=0;i<10;i++){const m=new THREE.Mesh(geos[i%geos.length],mat({color:0x141414,emissive:0x12351c,metalness:.9,roughness:.3}));
+  m.position.set((Math.random()-.5)*34,(Math.random()-.5)*16,-95-Math.random()*30);
+  m.userData={rs:(Math.random()-.5)*.02,fs:.5+Math.random(),ph:Math.random()*6};projGroup.add(m);}
+
+// Timeline tube
+const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(-10,-6,-135),new THREE.Vector3(-4,2,-150),new THREE.Vector3(3,-1,-165),new THREE.Vector3(9,5,-180)]);
+scene.add(new THREE.Mesh(new THREE.TubeGeometry(curve,64,.14,8),mat({color:0x39C95A,emissive:0x39C95A,tint:1})));
+const nodeMat=mat({color:0xA31C1B,emissive:0x39C95A,tint:1});
+[0,.33,.66,1].forEach(t=>{const n=new THREE.Mesh(new THREE.SphereGeometry(.8,20,20),nodeMat);n.position.copy(curve.getPoint(t));scene.add(n);});
+
+// Ring portal
+const ringGroup=new THREE.Group();ringGroup.position.set(0,0,-205);scene.add(ringGroup);
+for(let i=0;i<3;i++)ringGroup.add(new THREE.Mesh(new THREE.TorusGeometry(3.5+i*1.6,.12,10,60),mat({color:0xA31C1B,emissive:0x39C95A,tint:1,transparent:true,opacity:.8})));
+
+// Stars
+const starCount=isMobile?400:1200;const pos=new Float32Array(starCount*3);
+for(let i=0;i<starCount;i++){pos[i*3]=(Math.random()-.5)*160;pos[i*3+1]=(Math.random()-.5)*100;pos[i*3+2]=30-Math.random()*250;}
+const starGeo=new THREE.BufferGeometry();starGeo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+const stars=new THREE.Points(starGeo,new THREE.PointsMaterial({color:0x5a1a22,size:.28,transparent:true,opacity:.9}));scene.add(stars);
+
+// Scroll camera path
+const camPath=new THREE.CatmullRomCurve3([new THREE.Vector3(0,0,24),new THREE.Vector3(3,1,8),new THREE.Vector3(0,0,-38),
+ new THREE.Vector3(-5,2,-72),new THREE.Vector3(4,-2,-92),new THREE.Vector3(-6,1,-128),new THREE.Vector3(5,-1,-158),new THREE.Vector3(0,0,-192)]);
+const lookPath=new THREE.CatmullRomCurve3([new THREE.Vector3(0,0,0),new THREE.Vector3(0,0,-14),new THREE.Vector3(0,0,-62),
+ new THREE.Vector3(0,0,-60),new THREE.Vector3(0,0,-105),new THREE.Vector3(0,1,-150),new THREE.Vector3(1,1,-172),new THREE.Vector3(0,0,-207)]);
+let scrollT=0,smoothT=0;
+function readScroll(){const max=document.documentElement.scrollHeight-innerHeight;scrollT=max>0?Math.min(Math.max(scrollY/max,0),1):0;}
+addEventListener('scroll',readScroll,{passive:true});readScroll();
+window.__bg3dSetScroll=p=>{if(typeof p==='number')scrollT=Math.min(Math.max(p,0),1);};
+
+// Loop
+const clock=new THREE.Clock();let running=true;
+document.addEventListener('visibilitychange',()=>{running=!document.hidden;if(running)loop();});
+function loop(){
+  if(!running)return;requestAnimationFrame(loop);
+  const t=clock.getElapsedTime();
+  smoothT+=(scrollT-smoothT)*.06;
+  camera.position.copy(camPath.getPoint(smoothT));
+  camera.position.x+=Math.sin(t*.4)*.35;camera.position.y+=Math.cos(t*.3)*.25;
+  camera.lookAt(lookPath.getPoint(smoothT));
+  if(heroObj.visible){
+    heroObj.rotation.x=t*.25;heroObj.rotation.y=t*.35;
+    neurons.forEach(n=>{const s=1+Math.sin(t*2+n.userData.ph)*.35;n.scale.set(s,s,s);});
+    pulses.forEach(p=>{p.userData.t+=p.userData.sp*.016;if(p.userData.t>1){p.userData.t=0;const [a,b]=pick();p.userData.a=a;p.userData.b=b;}
+      p.position.lerpVectors(p.userData.a,p.userData.b,p.userData.t);});
+  }
+  skillsGroup.children.forEach(s=>{s.position.y=Math.sin(t*s.userData.sp+s.userData.off)*1.4;s.material.rotation=Math.sin(t*.2+s.userData.off)*.06;});
+  projGroup.children.forEach(m=>{m.rotation.x+=m.userData.rs*2;m.rotation.y+=m.userData.rs*3;m.position.y+=Math.sin(t*m.userData.fs+m.userData.ph)*.012;});
+  ringGroup.children.forEach((r,i)=>{r.rotation.z=t*(.3+i*.15)*(i%2?-1:1);r.rotation.x=Math.sin(t*.3+i)*.4;});
+  stars.rotation.z=t*.008;
+  keyLight.intensity=2+Math.sin(t*1.3)*.5;rimLight.intensity=1.5+Math.cos(t*1.7)*.4;
+  crimsonLight.position.z=camera.position.z-30;crimsonLight.intensity=2.2+Math.sin(t*.9)*.6;
+  renderer.render(scene,camera);
+}
+loop();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+})();

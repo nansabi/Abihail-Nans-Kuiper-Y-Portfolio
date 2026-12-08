@@ -1,4 +1,4 @@
-/* Additional styling for Vanta, Lenis, GSAP, and responsiveness */
+/* Additional styling for Three.js, Lenis, GSAP, and responsiveness */
 
 /* Lenis smooth scrolling recommendations */
 html.lenis, html.lenis body {
@@ -21,16 +21,6 @@ html.lenis, html.lenis body {
   pointer-events: none;
 }
 
-/* Vanta background container */
-#vanta-bg {
-  position: fixed;
-  inset: 0;
-  width: 100vw;
-  height: 100vh;
-  z-index: -2;
-  pointer-events: none;
-}
-
 /* Dark overlay between background and content */
 #bg-overlay {
   position: fixed;
@@ -39,8 +29,17 @@ html.lenis, html.lenis body {
   height: 100vh;
   z-index: -1;
   pointer-events: none;
-  background: radial-gradient(ellipse at 30% 40%, rgba(5,12,8,0.75) 0%, rgba(5,12,8,0.35) 60%, transparent 100%);
+  background: radial-gradient(ellipse at 30% 40%, rgba(18,3,6,.72) 0%, rgba(18,3,6,.3) 60%, transparent 100%);
 }
+
+#crimson-haze{position:fixed;inset:0;z-index:-2;pointer-events:none;
+  background:
+    radial-gradient(ellipse 55% 45% at 50% 62%, rgba(150,10,30,.38) 0%, rgba(90,6,20,.18) 45%, transparent 75%),
+    radial-gradient(ellipse 40% 30% at 85% 15%, rgba(120,8,24,.22) 0%, transparent 70%),
+    radial-gradient(ellipse 45% 35% at 10% 90%, rgba(110,6,22,.25) 0%, transparent 70%);
+  mix-blend-mode:screen;
+  animation:hazePulse 9s ease-in-out infinite}
+@keyframes hazePulse{0%,100%{opacity:.85}50%{opacity:1}}
 
 /* Ensure no horizontal scroll */
 html, body {
@@ -48,13 +47,13 @@ html, body {
   width: 100%;
 }
 
-/* Ensure sections and content stack above Vanta */
+/* Ensure sections and content stack above the background */
 section, header.nav, footer, .wrap {
   position: relative;
   z-index: 1;
 }
 
-/* Keep panels semi-transparent with slight glassmorphism so Vanta net shines through beautifully */
+/* Keep panels semi-transparent with slight glassmorphism */
 .panel {
   background: rgba(5, 10, 7, 0.65) !important;
   backdrop-filter: blur(8px) !important;
@@ -87,9 +86,8 @@ header.nav {
 
 /* Respect prefers-reduced-motion */
 @media (prefers-reduced-motion: reduce) {
-  #vanta-bg {
-    display: none !important;
-  }
+  #bg3d{display:none !important}
+  #crimson-haze{animation:none}
   * {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
@@ -97,3 +95,6 @@ header.nav {
     scroll-behavior: auto !important;
   }
 }
+
+#bg3d{position:fixed;inset:0;width:100vw;height:100vh;z-index:-3;pointer-events:none;display:block}
+#vignette{position:fixed;inset:0;z-index:-2;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55) 100%)}
