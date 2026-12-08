@@ -475,7 +475,7 @@ dialog.doc-dialog,dialog.doc-dialog *{cursor:auto}
       <div class="panel" style="padding:26px">
         <div class="prompt">$ cat contact.txt</div>
         <p style="color:var(--muted);font-size:13px;margin-top:10px">Send a note directly to my email. You will see a confirmation here when it is delivered.</p>
-        <form class="contact-form" id="contactForm">
+        <form class="contact-form" id="contactForm" action="https://formsubmit.co/abihailnans@gmail.com" method="POST">
           <label>Name<input name="name" autocomplete="name" required></label>
           <label>Your email<input name="email" type="email" autocomplete="email" required></label>
           <label>Message<textarea name="message" required></textarea></label>
@@ -651,6 +651,27 @@ document.getElementById('contactForm').addEventListener('submit',event=>{
   const formNote=document.getElementById('formNote');
   const formData=new FormData(form);
   formData.set('_replyto',formData.get('email'));
+  const isLocalPreview=window.location.protocol==='file:'||
+    ['localhost','127.0.0.1','[::1]'].includes(window.location.hostname);
+  const showEmailDraft=message=>{
+    const subject=String(formData.get('_subject')||'Portfolio contact transmission');
+    const body=[
+      `Name: ${formData.get('name')}`,
+      `Email: ${formData.get('email')}`,
+      '',
+      String(formData.get('message')||'')
+    ].join('\n');
+    const link=document.createElement('a');
+    link.className='contact-fallback';
+    link.href=`mailto:abihailnans@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    link.textContent='Open a prefilled email draft';
+    formNote.textContent=`${message} `;
+    formNote.appendChild(link);
+  };
+  if(isLocalPreview){
+    showEmailDraft('Local preview cannot send directly.');
+    return;
+  }
   submitButton.disabled=true;
   submitButton.textContent='TRANSMITTING...';
   formNote.textContent='Sending your message...';
@@ -665,7 +686,7 @@ document.getElementById('contactForm').addEventListener('submit',event=>{
     form.reset();
   }).catch(error=>{
     console.error('Contact form submission failed:',error);
-    formNote.textContent=`Message not sent. ${error.message||'Check your connection, then email abihailnans@gmail.com directly.'}`;
+    showEmailDraft(`Message not sent. ${error.message||'The delivery service is unavailable.'}`);
   }).finally(()=>{
     submitButton.disabled=false;
     submitButton.textContent='SEND_TRANSMISSION';

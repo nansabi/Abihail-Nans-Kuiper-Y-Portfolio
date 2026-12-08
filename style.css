@@ -206,3 +206,9 @@ header.nav {
 }
 #contact .contact-form button[type="submit"]:disabled{opacity:.72}
 #contact .form-note{color:#b9c3dd}
+#contact .contact-fallback{
+  color:#86a8ff;
+  text-decoration:underline;
+  text-underline-offset:2px;
+}
+#contact .contact-fallback:hover{color:#ff6571}
