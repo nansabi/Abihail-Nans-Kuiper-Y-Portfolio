@@ -62,33 +62,6 @@
     if(!width||!height)return;
     ctx.clearRect(0,0,width,height);
 
-    const maxR=.75*Math.max(width,height);
-    ctx.save();
-    ctx.translate(width*.6-parallaxX*6,height*.62-parallaxY*6);
-    ctx.rotate(time*.026);
-    const breath=1+Math.sin(time*.5)*.03;
-    ctx.scale(breath,breath);
-    ctx.globalCompositeOperation='lighter';
-    for(let k=1;k<=7;k++){
-      ctx.beginPath();
-      ctx.arc(0,0,k*maxR/7,0,TAU);
-      ctx.strokeStyle=k%2?'#c8142a':'#2f5bff';
-      ctx.globalAlpha=k%2?.35:.28;
-      ctx.lineWidth=1;
-      ctx.stroke();
-    }
-    for(let i=0;i<14;i++){
-      const angle=i*TAU/14;
-      ctx.beginPath();
-      ctx.moveTo(0,0);
-      ctx.lineTo(Math.cos(angle)*maxR,Math.sin(angle)*maxR);
-      ctx.strokeStyle=i%2?'#2f5bff':'#c8142a';
-      ctx.globalAlpha=i%2?.28:.35;
-      ctx.lineWidth=1;
-      ctx.stroke();
-    }
-    ctx.restore();
-
     ctx.globalCompositeOperation='source-over';
     ctx.fillStyle='#fff';
     for(let i=0;i<stars.length;i++){

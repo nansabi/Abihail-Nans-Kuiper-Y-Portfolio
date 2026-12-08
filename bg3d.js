@@ -45,11 +45,55 @@ for(let k=0;k<26;k++){
   const p=new THREE.Mesh(new THREE.SphereGeometry(.09,10,10),mat({color:0xA31C1B,emissive:0x39C95A,tint:1}));
   const [a,b]=pick();p.userData={a,b,t:Math.random(),sp:.25+Math.random()*.45};heroObj.add(p);pulses.push(p);
 }
+
+// Rotating 3D web rings, positioned behind the hero headline.
+const heroWebGroup=new THREE.Group();
+heroWebGroup.position.set(4.7,-3.2,0);
+scene.add(heroWebGroup);
+const webRingMats=[
+  new THREE.MeshBasicMaterial({color:0xc8142a,transparent:true,opacity:.42,blending:THREE.AdditiveBlending,depthWrite:false}),
+  new THREE.MeshBasicMaterial({color:0x2f5bff,transparent:true,opacity:.34,blending:THREE.AdditiveBlending,depthWrite:false})
+];
+for(let i=0;i<7;i++){
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(2.2+i*2,.035,8,128),webRingMats[i%2]);
+  ring.rotation.set(.16+i*.06,.08+i*.035,0);
+  heroWebGroup.add(ring);
+}
+const spokePositions=[],spokeColors=[];
+for(let i=0;i<14;i++){
+  const angle=i/14*Math.PI*2,color=new THREE.Color(i%2?0x2f5bff:0xc8142a);
+  spokePositions.push(0,0,0,Math.cos(angle)*14.2,Math.sin(angle)*14.2,0);
+  spokeColors.push(color.r,color.g,color.b,color.r,color.g,color.b);
+}
+const spokeGeometry=new THREE.BufferGeometry();
+spokeGeometry.setAttribute('position',new THREE.BufferAttribute(new Float32Array(spokePositions),3));
+spokeGeometry.setAttribute('color',new THREE.BufferAttribute(new Float32Array(spokeColors),3));
+heroWebGroup.add(new THREE.LineSegments(spokeGeometry,new THREE.LineBasicMaterial({
+  vertexColors:true,transparent:true,opacity:.28,blending:THREE.AdditiveBlending,depthWrite:false
+})));
+const webOrbiters=[];
+for(let i=0;i<10;i++){
+  const orbiter=new THREE.Mesh(
+    new THREE.SphereGeometry(.13,12,12),
+    new THREE.MeshBasicMaterial({color:i%2?0x2f5bff:0xff2a3d})
+  );
+  orbiter.userData={radius:4+(i%5)*2,angle:i/10*Math.PI*2,speed:.14+(i%3)*.035};
+  heroWebGroup.add(orbiter);
+  webOrbiters.push(orbiter);
+}
+heroWebGroup.add(new THREE.Mesh(
+  new THREE.SphereGeometry(.32,18,18),
+  new THREE.MeshBasicMaterial({color:0xff2a3d,transparent:true,opacity:.82})
+));
+
 const heroSection=document.getElementById('hero');
 if(heroSection&&typeof IntersectionObserver!=='undefined'){
   new IntersectionObserver(entries=>{
     for(let i=0;i<entries.length;i++){
-      if(entries[i].target===heroSection)heroObj.visible=entries[i].isIntersecting&&entries[i].intersectionRatio>.35;
+      if(entries[i].target===heroSection){
+        heroObj.visible=entries[i].isIntersecting&&entries[i].intersectionRatio>.35;
+        heroWebGroup.visible=heroObj.visible;
+      }
     }
   },{threshold:[0,.35]}).observe(heroSection);
 }
@@ -117,6 +161,12 @@ function loop(){
     neurons.forEach(n=>{const s=1+Math.sin(t*2+n.userData.ph)*.35;n.scale.set(s,s,s);});
     pulses.forEach(p=>{p.userData.t+=p.userData.sp*.016;if(p.userData.t>1){p.userData.t=0;const [a,b]=pick();p.userData.a=a;p.userData.b=b;}
       p.position.lerpVectors(p.userData.a,p.userData.b,p.userData.t);});
+    heroWebGroup.rotation.set(.18+Math.sin(t*.3)*.08,t*.16,t*.08);
+    heroWebGroup.scale.setScalar(1+Math.sin(t*.5)*.03);
+    webOrbiters.forEach(node=>{
+      const angle=node.userData.angle+t*node.userData.speed;
+      node.position.set(Math.cos(angle)*node.userData.radius,Math.sin(angle)*node.userData.radius,Math.sin(angle*2)*.65);
+    });
   }
   skillsGroup.children.forEach(s=>{s.position.y=Math.sin(t*s.userData.sp+s.userData.off)*1.4;s.material.rotation=Math.sin(t*.2+s.userData.off)*.06;});
   projGroup.children.forEach(m=>{m.rotation.x+=m.userData.rs*2;m.rotation.y+=m.userData.rs*3;m.position.y+=Math.sin(t*m.userData.fs+m.userData.ph)*.012;});
