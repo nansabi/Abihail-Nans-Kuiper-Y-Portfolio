@@ -17,34 +17,11 @@ const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,0.1,400);
 camera.position.set(0,0,24);
 
 scene.add(new THREE.AmbientLight(0xffffff,0.35));
-const keyLight=new THREE.PointLight(0x39C95A,2.2,120);keyLight.position.set(6,8,10);scene.add(keyLight);
+const keyLight=new THREE.PointLight(0x2f5bff,2.2,120);keyLight.position.set(6,8,10);scene.add(keyLight);
 const rimLight=new THREE.PointLight(0xA31C1B,1.6,120);rimLight.position.set(-8,-4,-4);scene.add(rimLight);
 const crimsonLight=new THREE.PointLight(0x8b0a1a,2.4,140);crimsonLight.position.set(0,-6,-40);scene.add(crimsonLight);
 
 function mat(o){const m=new THREE.MeshStandardMaterial(o);if(o.tint)m.color.set(0xA31C1B);return m;}
-
-// Neural network
-const heroObj=new THREE.Group();scene.add(heroObj);
-const nodeCount=42,nodePos=[];
-for(let i=0;i<nodeCount;i++){
-  const a=Math.random()*Math.PI*2,b=Math.acos(Math.random()*2-1),r=2.2+Math.random()*3.4;
-  nodePos.push(new THREE.Vector3(r*Math.sin(b)*Math.cos(a),r*Math.sin(b)*Math.sin(a),r*Math.cos(b)));
-}
-const neuronGeo=new THREE.SphereGeometry(.24,16,16);const neurons=[];
-nodePos.forEach(p=>{const n=new THREE.Mesh(neuronGeo,mat({color:0x0d0d0d,emissive:0x39C95A,metalness:.6,roughness:.35}));
-  n.position.copy(p);n.userData.ph=Math.random()*6;heroObj.add(n);neurons.push(n);});
-const linkPts=[];
-for(let i=0;i<nodeCount;i++)for(let j=i+1;j<nodeCount;j++)
-  if(nodePos[i].distanceTo(nodePos[j])<3.1)linkPts.push(nodePos[i].x,nodePos[i].y,nodePos[i].z,nodePos[j].x,nodePos[j].y,nodePos[j].z);
-const linkGeo=new THREE.BufferGeometry();
-linkGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(linkPts),3));
-heroObj.add(new THREE.LineSegments(linkGeo,new THREE.LineBasicMaterial({color:0xA31C1B,transparent:true,opacity:.4})));
-const pulses=[];
-function pick(){const i=Math.floor(Math.random()*nodeCount);let j=Math.floor(Math.random()*nodeCount);while(j===i)j=Math.floor(Math.random()*nodeCount);return[nodePos[i],nodePos[j]];}
-for(let k=0;k<26;k++){
-  const p=new THREE.Mesh(new THREE.SphereGeometry(.09,10,10),mat({color:0xA31C1B,emissive:0x39C95A,tint:1}));
-  const [a,b]=pick();p.userData={a,b,t:Math.random(),sp:.25+Math.random()*.45};heroObj.add(p);pulses.push(p);
-}
 
 // Rotating 3D web rings, positioned behind the hero headline.
 const heroWebGroup=new THREE.Group();
@@ -81,6 +58,29 @@ for(let i=0;i<10;i++){
   heroWebGroup.add(orbiter);
   webOrbiters.push(orbiter);
 }
+const heroCrystals=[];
+for(let i=0;i<4;i++){
+  const crystal=new THREE.Mesh(
+    i%2?new THREE.OctahedronGeometry(.62,0):new THREE.IcosahedronGeometry(.58,0),
+    new THREE.MeshBasicMaterial({
+      color:i%2?0x2f5bff:0xff2a3d,wireframe:true,transparent:true,opacity:.58,
+      blending:THREE.AdditiveBlending,depthWrite:false
+    })
+  );
+  crystal.userData={radius:7+i%2*2.6,angle:i/4*Math.PI*2,speed:i%2?-.12:.1};
+  heroWebGroup.add(crystal);
+  heroCrystals.push(crystal);
+}
+const heroCoreWire=new THREE.Group();
+heroCoreWire.add(new THREE.Mesh(
+  new THREE.IcosahedronGeometry(1.15,1),
+  new THREE.MeshBasicMaterial({color:0xc8142a,wireframe:true,transparent:true,opacity:.3})
+));
+heroCoreWire.add(new THREE.Mesh(
+  new THREE.OctahedronGeometry(.78,1),
+  new THREE.MeshBasicMaterial({color:0x2f5bff,wireframe:true,transparent:true,opacity:.38})
+));
+heroWebGroup.add(heroCoreWire);
 heroWebGroup.add(new THREE.Mesh(
   new THREE.SphereGeometry(.32,18,18),
   new THREE.MeshBasicMaterial({color:0xff2a3d,transparent:true,opacity:.82})
@@ -91,8 +91,7 @@ if(heroSection&&typeof IntersectionObserver!=='undefined'){
   new IntersectionObserver(entries=>{
     for(let i=0;i<entries.length;i++){
       if(entries[i].target===heroSection){
-        heroObj.visible=entries[i].isIntersecting&&entries[i].intersectionRatio>.35;
-        heroWebGroup.visible=heroObj.visible;
+        heroWebGroup.visible=entries[i].isIntersecting&&entries[i].intersectionRatio>.35;
       }
     }
   },{threshold:[0,.35]}).observe(heroSection);
@@ -109,26 +108,68 @@ function makeTextSprite(txt,color){
 }
 const skillWords=['Python','PyTorch','TensorFlow','XGBoost','Docker','Kubernetes','MLflow','FastAPI','LangChain','RAG','OpenCV','SQL','AWS','Transformers'];
 const skillsGroup=new THREE.Group();scene.add(skillsGroup);
-skillWords.forEach((w,i)=>{const a=i/skillWords.length*Math.PI*2;const sp=makeTextSprite(w,'#39C95A');
+skillWords.forEach((w,i)=>{const a=i/skillWords.length*Math.PI*2;const sp=makeTextSprite(w,i%2?'#2f5bff':'#ff2a3d');
   sp.position.set(Math.cos(a)*13,Math.sin(a*1.7)*6,-60+Math.sin(a)*8);
   sp.userData={sp:.4+Math.random()*.5,off:Math.random()*6};skillsGroup.add(sp);});
 
-// Project shards
-const projGroup=new THREE.Group();scene.add(projGroup);
-const geos=[new THREE.IcosahedronGeometry(1.6,0),new THREE.OctahedronGeometry(1.8,0),new THREE.DodecahedronGeometry(1.6,0),new THREE.TorusGeometry(1.3,.45,12,28)];
-for(let i=0;i<10;i++){const m=new THREE.Mesh(geos[i%geos.length],mat({color:0x141414,emissive:0x12351c,metalness:.9,roughness:.3}));
-  m.position.set((Math.random()-.5)*34,(Math.random()-.5)*16,-95-Math.random()*30);
-  m.userData={rs:(Math.random()-.5)*.02,fs:.5+Math.random(),ph:Math.random()*6};projGroup.add(m);}
-
-// Timeline tube
-const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(-10,-6,-135),new THREE.Vector3(-4,2,-150),new THREE.Vector3(3,-1,-165),new THREE.Vector3(9,5,-180)]);
-scene.add(new THREE.Mesh(new THREE.TubeGeometry(curve,64,.14,8),mat({color:0x39C95A,emissive:0x39C95A,tint:1})));
-const nodeMat=mat({color:0xA31C1B,emissive:0x39C95A,tint:1});
-[0,.33,.66,1].forEach(t=>{const n=new THREE.Mesh(new THREE.SphereGeometry(.8,20,20),nodeMat);n.position.copy(curve.getPoint(t));scene.add(n);});
+// Camera-relative light wave shown only while the Experience section is in view.
+const experienceWaveGroup=new THREE.Group();
+experienceWaveGroup.visible=false;
+scene.add(experienceWaveGroup);
+const experienceCurve=new THREE.CatmullRomCurve3([
+  new THREE.Vector3(-35,-1.8,-4),new THREE.Vector3(-24,3.8,-5),
+  new THREE.Vector3(-12,1.8,-4),new THREE.Vector3(0,-4.2,-5),
+  new THREE.Vector3(12,-2.1,-4),new THREE.Vector3(24,4.2,-5),
+  new THREE.Vector3(35,1.2,-4)
+]);
+experienceWaveGroup.add(new THREE.Mesh(
+  new THREE.TubeGeometry(experienceCurve,96,.34,8,false),
+  new THREE.MeshBasicMaterial({color:0xff2a3d,transparent:true,opacity:.16,blending:THREE.AdditiveBlending,depthWrite:false})
+));
+experienceWaveGroup.add(new THREE.Mesh(
+  new THREE.TubeGeometry(experienceCurve,96,.075,8,false),
+  new THREE.MeshBasicMaterial({color:0xff4656,transparent:true,opacity:.88,blending:THREE.AdditiveBlending,depthWrite:false})
+));
+const experienceNodes=[];
+const experienceNodeColors=[0xff3b4e,0x3975ff,0xb06bff,0xffcf73,0x5fe3ff,0xff3b4e];
+[.08,.25,.42,.59,.76,.93].forEach((progress,i)=>{
+  const position=experienceCurve.getPointAt(progress);
+  const halo=new THREE.Mesh(
+    new THREE.SphereGeometry(1.05,16,16),
+    new THREE.MeshBasicMaterial({color:experienceNodeColors[i],transparent:true,opacity:.18,blending:THREE.AdditiveBlending,depthWrite:false})
+  );
+  const core=new THREE.Mesh(
+    new THREE.SphereGeometry(.34,16,16),
+    new THREE.MeshBasicMaterial({color:experienceNodeColors[i]})
+  );
+  halo.position.copy(position);core.position.copy(position);
+  experienceWaveGroup.add(halo,core);
+  experienceNodes.push({halo,phase:i*1.15});
+});
+const experiencePulse=new THREE.Mesh(
+  new THREE.SphereGeometry(.22,12,12),
+  new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false})
+);
+experienceWaveGroup.add(experiencePulse);
+const experienceDirection=new THREE.Vector3();
+const experiencePulsePosition=new THREE.Vector3();
+let experienceVisible=false;
+const experienceSection=document.getElementById('experience');
+if(experienceSection&&typeof IntersectionObserver!=='undefined'){
+  new IntersectionObserver(entries=>{
+    experienceVisible=entries[0].isIntersecting;
+    experienceWaveGroup.visible=experienceVisible;
+  },{threshold:.04}).observe(experienceSection);
+}else{
+  experienceVisible=true;
+  experienceWaveGroup.visible=true;
+}
 
 // Ring portal
 const ringGroup=new THREE.Group();ringGroup.position.set(0,0,-205);scene.add(ringGroup);
-for(let i=0;i<3;i++)ringGroup.add(new THREE.Mesh(new THREE.TorusGeometry(3.5+i*1.6,.12,10,60),mat({color:0xA31C1B,emissive:0x39C95A,tint:1,transparent:true,opacity:.8})));
+for(let i=0;i<3;i++)ringGroup.add(new THREE.Mesh(new THREE.TorusGeometry(3.5+i*1.6,.12,10,60),mat({
+  color:0x17131d,emissive:i%2?0x2f5bff:0x8b0a1a,tint:1,metalness:.55,roughness:.3,transparent:true,opacity:.8
+})));
 
 // Stars
 const starCount=isMobile?400:1200;const pos=new Float32Array(starCount*3);
@@ -156,20 +197,31 @@ function loop(){
   camera.position.copy(camPath.getPoint(smoothT));
   camera.position.x+=Math.sin(t*.4)*.35;camera.position.y+=Math.cos(t*.3)*.25;
   camera.lookAt(lookPath.getPoint(smoothT));
-  if(heroObj.visible){
-    heroObj.rotation.x=t*.25;heroObj.rotation.y=t*.35;
-    neurons.forEach(n=>{const s=1+Math.sin(t*2+n.userData.ph)*.35;n.scale.set(s,s,s);});
-    pulses.forEach(p=>{p.userData.t+=p.userData.sp*.016;if(p.userData.t>1){p.userData.t=0;const [a,b]=pick();p.userData.a=a;p.userData.b=b;}
-      p.position.lerpVectors(p.userData.a,p.userData.b,p.userData.t);});
+  if(heroWebGroup.visible){
     heroWebGroup.rotation.set(.18+Math.sin(t*.3)*.08,t*.16,t*.08);
     heroWebGroup.scale.setScalar(1+Math.sin(t*.5)*.03);
+    heroCoreWire.rotation.set(t*.21,t*.32,t*.13);
     webOrbiters.forEach(node=>{
       const angle=node.userData.angle+t*node.userData.speed;
       node.position.set(Math.cos(angle)*node.userData.radius,Math.sin(angle)*node.userData.radius,Math.sin(angle*2)*.65);
     });
+    heroCrystals.forEach(node=>{
+      const angle=node.userData.angle+t*node.userData.speed;
+      node.position.set(Math.cos(angle)*node.userData.radius,Math.sin(angle)*node.userData.radius,Math.sin(angle*1.5)*.8);
+      node.rotation.set(t*.3,t*.4,t*.2);
+    });
+  }
+  if(experienceVisible){
+    camera.updateMatrixWorld();
+    camera.getWorldDirection(experienceDirection);
+    experienceWaveGroup.position.copy(camera.position).addScaledVector(experienceDirection,42);
+    experienceWaveGroup.quaternion.copy(camera.quaternion);
+    experienceWaveGroup.rotateY(.12);
+    experienceNodes.forEach(node=>{node.halo.scale.setScalar(1+Math.sin(t*2+node.phase)*.18);});
+    const pulseProgress=(t*.12)%1;
+    experiencePulse.position.copy(experienceCurve.getPointAt(pulseProgress,experiencePulsePosition));
   }
   skillsGroup.children.forEach(s=>{s.position.y=Math.sin(t*s.userData.sp+s.userData.off)*1.4;s.material.rotation=Math.sin(t*.2+s.userData.off)*.06;});
-  projGroup.children.forEach(m=>{m.rotation.x+=m.userData.rs*2;m.rotation.y+=m.userData.rs*3;m.position.y+=Math.sin(t*m.userData.fs+m.userData.ph)*.012;});
   ringGroup.children.forEach((r,i)=>{r.rotation.z=t*(.3+i*.15)*(i%2?-1:1);r.rotation.x=Math.sin(t*.3+i)*.4;});
   stars.rotation.z=t*.008;
   keyLight.intensity=2+Math.sin(t*1.3)*.5;rimLight.intensity=1.5+Math.cos(t*1.7)*.4;

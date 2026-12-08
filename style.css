@@ -98,3 +98,47 @@ header.nav {
 
 #bg3d{position:fixed;inset:0;width:100vw;height:100vh;z-index:-3;pointer-events:none;display:block}
 #vignette{position:fixed;inset:0;z-index:-2;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55) 100%)}
+
+/* Terminal palette coordinated with the crimson/blue portfolio accents */
+.hero .panel.term{
+  border:1px solid transparent;
+  border-radius:16px;
+  background:
+    linear-gradient(145deg,rgba(13,17,34,.78),rgba(17,9,24,.82)) padding-box,
+    linear-gradient(125deg,rgba(255,101,113,.7),rgba(47,91,255,.62),rgba(255,101,113,.24)) border-box !important;
+  box-shadow:0 24px 60px rgba(0,0,0,.28),0 0 36px rgba(47,91,255,.1),0 0 30px rgba(200,20,42,.08),
+    inset 0 1px 0 rgba(255,255,255,.08);
+  backdrop-filter:blur(16px) saturate(125%);
+  -webkit-backdrop-filter:blur(16px) saturate(125%);
+}
+.hero .term-top{
+  color:#d7def6;
+  border-bottom-color:rgba(134,168,255,.2);
+  background:linear-gradient(100deg,rgba(200,20,42,.1),rgba(47,91,255,.12) 48%,transparent);
+}
+.hero .term-body{
+  min-height:220px;
+  background:
+    radial-gradient(ellipse at 88% 12%,rgba(200,20,42,.09),transparent 42%),
+    linear-gradient(180deg,rgba(47,91,255,.045),transparent 76%);
+}
+.hero .term-input-row{color:var(--text-red)}
+.hero #termInput{caret-color:var(--text-red)}
+.hero .try{
+  border-top-color:rgba(134,168,255,.18);
+  background:rgba(7,9,19,.32);
+}
+.hero .try .chip{
+  border-color:rgba(134,168,255,.28);
+  border-radius:999px;
+  background:rgba(18,21,38,.44);
+  transition:color .2s,border-color .2s,box-shadow .2s,background .2s,transform .2s;
+}
+.hero .try .chip:nth-child(odd){border-color:rgba(255,101,113,.3)}
+.hero .try .chip:hover{
+  color:#fff;
+  border-color:rgba(255,101,113,.72);
+  background:linear-gradient(120deg,rgba(200,20,42,.16),rgba(47,91,255,.14));
+  box-shadow:0 0 18px rgba(255,42,61,.16),0 0 20px rgba(47,91,255,.14);
+  transform:translateY(-1px);
+}

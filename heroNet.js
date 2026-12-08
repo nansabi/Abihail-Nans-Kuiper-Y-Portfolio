@@ -9,7 +9,6 @@
   const specs=[
     {color:'#5fe3ff',halo:'rgba(95,227,255,.55)',cx:.14,cy:.22},
     {color:'#ff3b3b',halo:'rgba(255,59,59,.55)',cx:.82,cy:.18},
-    {color:'#9bff6a',halo:'rgba(155,255,106,.55)',cx:.10,cy:.70},
     {color:'#ffe14a',halo:'rgba(255,225,74,.55)',cx:.86,cy:.66},
     {color:'#b06bff',halo:'rgba(176,107,255,.55)',cx:.48,cy:.88}
   ];

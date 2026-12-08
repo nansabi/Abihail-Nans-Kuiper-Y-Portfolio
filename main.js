@@ -137,7 +137,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // Scroll-triggered reveal animations for each section
-    const sections = ['#about', '#skills', '#projects', '#experience', '#contact'];
+    const sections = ['#about', '#skills', '#projects', '#experience', '#education', '#credentials', '#contact'];
     sections.forEach((secSelector) => {
       const sec = document.querySelector(secSelector);
       if (!sec) return;
